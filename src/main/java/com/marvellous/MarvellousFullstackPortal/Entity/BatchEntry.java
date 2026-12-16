@@ -13,4 +13,5 @@ public class BatchEntry
     private ObjectId id;
     private String name;
     private int fees;
+    private ObjectId facultyId;
 }

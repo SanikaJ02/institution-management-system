@@ -90,5 +90,22 @@ public class BatchEntryController
         {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
+
+    }
+
+    @PutMapping("/assignFaculty/{batchId}/{facultyId}")
+    public String assignFaculty(@PathVariable ObjectId batchId,
+                                @PathVariable ObjectId facultyId)
+    {
+        boolean result = batchEntryService.assignFaculty(batchId, facultyId);
+
+        if(result)
+        {
+            return "Faculty assigned to batch successfully";
+        }
+        else
+        {
+            return "Invalid Batch ID or Faculty ID";
+        }
     }
 }

@@ -1,7 +1,9 @@
 package com.marvellous.MarvellousFullstackPortal.service;
 
 import com.marvellous.MarvellousFullstackPortal.Entity.BatchEntry;
+import com.marvellous.MarvellousFullstackPortal.Entity.Faculty;
 import com.marvellous.MarvellousFullstackPortal.Repository.BatchEntryRepository;
+import com.marvellous.MarvellousFullstackPortal.Repository.FacultyRepository;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -14,6 +16,9 @@ public class BatchEntryService
 {
     @Autowired
     private BatchEntryRepository batchEntryRepository;
+
+    @Autowired
+    private FacultyRepository facultyRepository;
 
     // C-> Create -> POST
     // U -> Update -> PUT
@@ -38,6 +43,26 @@ public class BatchEntryService
     public void deleteById(ObjectId id)
     {
         batchEntryRepository.deleteById(id);
+    }
+
+    public boolean assignFaculty(ObjectId batchId, ObjectId facultyId)
+    {
+        Optional<BatchEntry> batch = batchEntryRepository.findById(batchId);
+
+        Optional<Faculty> faculty = facultyRepository.findById(facultyId);
+
+        if(batch.isPresent() && faculty.isPresent())
+        {
+            BatchEntry batchEntry = batch.get();
+
+            batchEntry.setFacultyId(facultyId);
+
+            batchEntryRepository.save(batchEntry);
+
+            return true;
+        }
+
+        return false;
     }
 
 
