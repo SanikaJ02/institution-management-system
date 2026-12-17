@@ -3,7 +3,10 @@ package com.marvellous.MarvellousFullstackPortal.controller;
 
 import com.marvellous.MarvellousFullstackPortal.Entity.Faculty;
 import com.marvellous.MarvellousFullstackPortal.service.FacultyService;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,42 +15,56 @@ import java.util.List;
 @RequestMapping("/faculty")
 public class FacultyController
 {
+    private final FacultyService facultyService;
+
     @Autowired
-    private FacultyService facultyService;
+    public FacultyController(FacultyService facultyService)
+    {
+        this.facultyService = facultyService;
+    }
 
     // CREATE - POST
     @PostMapping
-    public Faculty addFaculty(@RequestBody Faculty faculty)
+    public ResponseEntity<Faculty> addFaculty(@RequestBody Faculty faculty)
     {
-        return facultyService.addFaculty(faculty);
+        Faculty savedFaculty = facultyService.addFaculty(faculty);
+
+        return new ResponseEntity<>(savedFaculty, HttpStatus.CREATED);
     }
 
     // READ - GET ALL
     @GetMapping
-    public List<Faculty> getAllFaculty()
+    public ResponseEntity<List<Faculty>> getAllFaculty()
     {
-        return facultyService.getAllFaculty();
+        return new ResponseEntity<>(
+                facultyService.getAllFaculty(), HttpStatus.OK);
     }
 
     // READ - GET BY ID
     @GetMapping("/{id}")
-    public Faculty getFacultyById(@PathVariable String id)
+    public ResponseEntity<Faculty> getFacultyById(@PathVariable String id)
     {
-        return facultyService.getFacultyById(id);
+        Faculty faculty = facultyService.getFacultyById(id);
+
+        return new ResponseEntity<>(faculty, HttpStatus.OK);
     }
 
     // UPDATE - PUT
     @PutMapping("/{id}")
-    public Faculty updateFaculty(@PathVariable String id,
-                                 @RequestBody Faculty faculty)
+    public ResponseEntity<Faculty> updateFaculty(@PathVariable String id,
+                                                 @RequestBody Faculty faculty)
     {
-        return facultyService.updateFaculty(id, faculty);
+        Faculty updatedFaculty = facultyService.updateFaculty(id, faculty);
+
+        return new ResponseEntity<>(updatedFaculty, HttpStatus.OK);
     }
 
     // DELETE - DELETE
     @DeleteMapping("/{id}")
-    public void deleteFaculty(@PathVariable String id)
+    public ResponseEntity<Void> deleteFaculty(@PathVariable String id)
     {
         facultyService.deleteFaculty(id);
+
+        return ResponseEntity.noContent().build();
     }
 }

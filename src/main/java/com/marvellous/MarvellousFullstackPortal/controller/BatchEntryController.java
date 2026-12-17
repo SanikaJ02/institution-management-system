@@ -1,7 +1,9 @@
+
 package com.marvellous.MarvellousFullstackPortal.controller;
 
 import com.marvellous.MarvellousFullstackPortal.Entity.BatchEntry;
 import com.marvellous.MarvellousFullstackPortal.service.BatchEntryService;
+
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -15,97 +17,135 @@ import java.util.Optional;
 @RequestMapping("/batches")
 public class BatchEntryController
 {
-    @Autowired
-    private BatchEntryService batchEntryService;
+    private final BatchEntryService batchEntryService;
 
-    // R -> GET
-    // http://localhost:8080/batches
+    @Autowired
+    public BatchEntryController(BatchEntryService batchEntryService)
+    {
+        this.batchEntryService = batchEntryService;
+    }
+
+    // Get All Batches
     @GetMapping
-    public ResponseEntity <?> getAll()
+    public ResponseEntity<List<BatchEntry>> getAll()
     {
         List<BatchEntry> alldata = batchEntryService.getAll();
 
-        if((alldata != null) && (!alldata.isEmpty()))
-        {
-            return new ResponseEntity<>(alldata, HttpStatus.OK);
-        }
-        else {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        return new ResponseEntity<>(alldata, HttpStatus.OK);
     }
 
-    // http://localhost:8080/batches
-    // C -> POST
+    // Create Batch
     @PostMapping
-    public ResponseEntity <BatchEntry> createEntry(@RequestBody BatchEntry myentry)
+    public ResponseEntity<BatchEntry> createEntry(
+            @RequestBody BatchEntry myentry)
     {
-        try {
-            batchEntryService.saveEntry(myentry);
-            return new ResponseEntity<BatchEntry>(myentry,HttpStatus.CREATED);
-        }
-        catch (Exception eobj)
-        {
-            return new ResponseEntity<BatchEntry>(HttpStatus.BAD_REQUEST);
-        }
+        batchEntryService.saveEntry(myentry);
 
+        return new ResponseEntity<>(myentry, HttpStatus.CREATED);
     }
 
-    // R -> GET
-    // http://localhost:8080/batches/id/11
+    // Get Batch By ID
     @GetMapping("/id/{myid}")
-    public ResponseEntity <BatchEntry> getBatchEntryById(@PathVariable ObjectId myid)
+    public ResponseEntity<BatchEntry> getBatchEntryById(
+            @PathVariable String myid)
     {
-        Optional<BatchEntry> batchEntry =  batchEntryService.findById(myid);
+        if(!ObjectId.isValid(myid))
+        {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
+        Optional<BatchEntry> batchEntry =
+                batchEntryService.findById(new ObjectId(myid));
+
         if(batchEntry.isPresent())
         {
-            return new ResponseEntity<BatchEntry>(batchEntry.get(),HttpStatus.OK);
+            return new ResponseEntity<>(
+                    batchEntry.get(), HttpStatus.OK);
         }
-        else {
-            return new ResponseEntity<BatchEntry>(HttpStatus.NOT_FOUND);
 
-        }
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 
+    // Delete Batch
     @DeleteMapping("/id/{myid}")
-    public ResponseEntity<?> deleteEntryById(@PathVariable ObjectId myid)
+    public ResponseEntity<Void> deleteEntryById(
+            @PathVariable String myid)
     {
-        batchEntryService.deleteById(myid);
+        if(!ObjectId.isValid(myid))
+        {
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
+        }
+
+        ObjectId batchId = new ObjectId(myid);
+
+        if(batchEntryService.findById(batchId).isEmpty())
+        {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+
+        batchEntryService.deleteById(batchId);
+
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 
+    // Update Batch
     @PutMapping("/id/{myid}")
-    public ResponseEntity<?> updateEntryById(@PathVariable ObjectId myid , @RequestBody BatchEntry myentry)
+    public ResponseEntity<BatchEntry> updateEntryById(
+            @PathVariable String myid,
+            @RequestBody BatchEntry myentry)
     {
-        BatchEntry old = batchEntryService.findById(myid).orElse(null);
-
-        if(old != null)
+        if(!ObjectId.isValid(myid))
         {
-            old.setName(myentry.getName());
-            old.setFees(myentry.getFees());
-            batchEntryService.saveEntry(old);
-
-            return new ResponseEntity<>(old,HttpStatus.OK);
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
-        else
+
+        ObjectId batchId = new ObjectId(myid);
+
+        Optional<BatchEntry> existingBatch =
+                batchEntryService.findById(batchId);
+
+        if(existingBatch.isEmpty())
         {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
+        BatchEntry old = existingBatch.get();
+
+        old.setName(myentry.getName());
+        old.setFees(myentry.getFees());
+
+        batchEntryService.saveEntry(old);
+
+        return new ResponseEntity<>(old, HttpStatus.OK);
     }
 
+    // Assign Faculty To Batch
     @PutMapping("/assignFaculty/{batchId}/{facultyId}")
-    public String assignFaculty(@PathVariable ObjectId batchId,
-                                @PathVariable ObjectId facultyId)
+    public ResponseEntity<String> assignFaculty(
+            @PathVariable String batchId,
+            @PathVariable String facultyId)
     {
-        boolean result = batchEntryService.assignFaculty(batchId, facultyId);
+        if(!ObjectId.isValid(batchId) || !ObjectId.isValid(facultyId))
+        {
+            return new ResponseEntity<>(
+                    "Invalid Batch ID or Faculty ID",
+                    HttpStatus.BAD_REQUEST);
+        }
+
+        boolean result =
+                batchEntryService.assignFaculty(
+                        new ObjectId(batchId),
+                        new ObjectId(facultyId));
 
         if(result)
         {
-            return "Faculty assigned to batch successfully";
+            return new ResponseEntity<>(
+                    "Faculty assigned successfully",
+                    HttpStatus.OK);
         }
-        else
-        {
-            return "Invalid Batch ID or Faculty ID";
-        }
+
+        return new ResponseEntity<>(
+                "Invalid Batch ID or Faculty ID",
+                HttpStatus.NOT_FOUND);
     }
 }

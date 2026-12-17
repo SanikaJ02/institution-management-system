@@ -1,10 +1,12 @@
+
 package com.marvellous.MarvellousFullstackPortal.controller;
 
 import com.marvellous.MarvellousFullstackPortal.Entity.Student;
 import com.marvellous.MarvellousFullstackPortal.service.StudentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.bson.types.ObjectId;
 
 import java.util.List;
 
@@ -23,22 +25,38 @@ public class StudentController
     // http://localhost:8080/student
     // C -> POST
     @PostMapping
-    public Student addStudent(@RequestBody Student student)
+    public ResponseEntity<Student> addStudent(@RequestBody Student student)
     {
-        return studentService.addStudent(student);
+        Student savedStudent = studentService.addStudent(student);
+
+        return new ResponseEntity<>(savedStudent, HttpStatus.CREATED);
     }
 
     // R -> GET
     // http://localhost:8080/student
     @GetMapping
-    public List<Student>getAllStudents()
+    public ResponseEntity<List<Student>> getAllStudents()
     {
-        return studentService.getAllStudents();
+        return new ResponseEntity<>(
+                studentService.getAllStudents(), HttpStatus.OK);
     }
 
     @GetMapping("/batch/{batchId}")
-    public List<Student> getStudentsByBatchId(@PathVariable ObjectId batchId)
+    public ResponseEntity<List<Student>> getStudentsByBatchId(
+            @PathVariable String batchId)
     {
-        return studentService.getStudentsByBatchId(batchId);
+        return new ResponseEntity<>(
+                studentService.getStudentsByBatchId(
+                        new org.bson.types.ObjectId(batchId)),
+                HttpStatus.OK);
+    }
+
+    // DELETE - Student
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteStudent(@PathVariable String id)
+    {
+        studentService.deleteStudent(id);
+
+        return ResponseEntity.noContent().build();
     }
 }
